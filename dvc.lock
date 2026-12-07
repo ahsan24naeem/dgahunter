@@ -327,3 +327,43 @@ stages:
       hash: md5
       md5: d0e2bd98d73ffae1f6fd4f2656279e0b
       size: 280
+  build_reference:
+    cmd: python -m src.monitoring.build_reference
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: 98285b3179e25582c0e87dab83639ff7.dir
+      size: 7442907
+      nfiles: 5
+    - path: models/baseline
+      hash: md5
+      md5: de802ae02a426b7eb42a70ada17eea68.dir
+      size: 4185230
+      nfiles: 2
+    - path: models/charlm
+      hash: md5
+      md5: 9f00d027cdc9cfa9487818b12e6b7231.dir
+      size: 2464559
+      nfiles: 3
+    - path: src/monitoring/build_reference.py
+      hash: md5
+      md5: c04f82bdc52cffa2d1b23ac363f00d8f
+      size: 1480
+    - path: src/monitoring/features.py
+      hash: md5
+      md5: ba1d29206350747783e7f68982345b26
+      size: 1337
+    - path: src/serving/model_service.py
+      hash: md5
+      md5: 2cbeecba11febfb9e77a92f682ccd9f1
+      size: 6277
+    params:
+      params.yaml:
+        monitoring.primary_model: baseline
+        monitoring.reference_rows: 3000
+        seed: 42
+    outs:
+    - path: monitoring/reference_features.csv
+      hash: md5
+      md5: 741ed4d887fca6102f6501d4fbeb8d35
+      size: 144721
