@@ -77,3 +77,8 @@ mlflow:
   promote_stage: Staging
   # Model selected for promotion: the main model with the best validation ROC-AUC
   candidates: [charlm, canine_lora]
+
+monitoring:
+  primary_model: baseline       # decision model served by the API (best Phase-1 test metrics, 4 MB)
+  reference_rows: 3000          # test-split sample used as the drift reference
+  drift_share_threshold: 0.5    # share of drifted features that counts as dataset drift -> retrain

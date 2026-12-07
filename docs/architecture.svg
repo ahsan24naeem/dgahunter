@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="880" viewBox="0 0 1400 880" font-family="Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<rect width="1400" height="880" fill="#ffffff"/>
+<text x="20" y="40" font-size="22" font-weight="700" fill="#111">DGAHunter - MLOps architecture</text>
+<text x="20" y="60" font-size="13" fill="#555">Data and models versioned with DVC on DagsHub, runs and registry in MLflow, CI/CD on GitHub Actions, serving on Hugging Face Spaces, monitoring with Prometheus, Grafana and Evidently</text>
+<rect x="20" y="70" width="330" height="560" rx="14" fill="#eef7f3" stroke="#0f6e56" stroke-width="1.2"/>
+<text x="36" y="96" font-size="15" font-weight="700" fill="#0f6e56">Data &amp; training (DVC pipeline)</text>
+<rect x="380" y="70" width="320" height="360" rx="14" fill="#f1f0fd" stroke="#534ab7" stroke-width="1.2"/>
+<text x="396" y="96" font-size="15" font-weight="700" fill="#534ab7">DagsHub</text>
+<rect x="380" y="460" width="320" height="400" rx="14" fill="#f3f3f1" stroke="#444441" stroke-width="1.2"/>
+<text x="396" y="486" font-size="15" font-weight="700" fill="#444441">GitHub</text>
+<rect x="740" y="70" width="320" height="600" rx="14" fill="#fcf0eb" stroke="#993c1d" stroke-width="1.2"/>
+<text x="756" y="96" font-size="15" font-weight="700" fill="#993c1d">Serving</text>
+<rect x="1090" y="70" width="290" height="790" rx="14" fill="#fdf5e6" stroke="#854f0b" stroke-width="1.2"/>
+<text x="1106" y="96" font-size="15" font-weight="700" fill="#854f0b">Monitoring &amp; retraining</text>
+<rect x="40" y="110" width="290" height="78" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="52" y="132" font-size="13.5" font-weight="700" fill="#1f1f1f">Data sources</text>
+<text x="52" y="151" font-size="12" fill="#444">Tranco top-1M list (benign)</text>
+<text x="52" y="167" font-size="12" fill="#444">360 Netlab DGA feed (25 families)</text>
+<rect x="40" y="230" width="290" height="196" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="52" y="252" font-size="13.5" font-weight="700" fill="#1f1f1f">dvc.yaml  -  dvc repro</text>
+<text x="52" y="271" font-size="12" fill="#444">ingest  -&gt;  validate (schema, nulls,</text>
+<text x="52" y="287" font-size="12" fill="#444">   ranges)  -&gt;  preprocess (splits,</text>
+<text x="52" y="303" font-size="12" fill="#444">   unseen-family hold-out)</text>
+<text x="52" y="319" font-size="12" fill="#444">train_baseline | train_charlm |</text>
+<text x="52" y="335" font-size="12" fill="#444">   train_canine_lora</text>
+<text x="52" y="351" font-size="12" fill="#444">evaluate (comparison + hybrid)</text>
+<text x="52" y="367" font-size="12" fill="#444">register (best -&gt; MLflow Staging)</text>
+<text x="52" y="383" font-size="12" fill="#444">build_reference (drift baseline)</text>
+<text x="52" y="399" font-size="12" fill="#444">params.yaml = all hyper-parameters</text>
+<rect x="190" y="520" width="140" height="64" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="202" y="542" font-size="13.5" font-weight="700" fill="#1f1f1f">Developers</text>
+<text x="202" y="561" font-size="12" fill="#444">git push</text>
+<rect x="400" y="110" width="280" height="80" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="412" y="132" font-size="13.5" font-weight="700" fill="#1f1f1f">DVC remote (storage)</text>
+<text x="412" y="151" font-size="12" fill="#444">data/raw, data/processed,</text>
+<text x="412" y="167" font-size="12" fill="#444">models/, predictions/</text>
+<rect x="400" y="222" width="280" height="80" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="412" y="244" font-size="13.5" font-weight="700" fill="#1f1f1f">MLflow tracking server</text>
+<text x="412" y="263" font-size="12" fill="#444">params, metrics, plots, models</text>
+<text x="412" y="279" font-size="12" fill="#444">for every pipeline run</text>
+<rect x="400" y="334" width="280" height="76" rx="9" fill="#ffffff" stroke="#534ab7" stroke-width="2"/>
+<text x="412" y="356" font-size="13.5" font-weight="700" fill="#1f1f1f">MLflow Model Registry</text>
+<text x="412" y="375" font-size="12" fill="#444">dgahunter-detector -&gt; Staging</text>
+<rect x="400" y="500" width="280" height="64" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="412" y="522" font-size="13.5" font-weight="700" fill="#1f1f1f">GitHub repository</text>
+<text x="412" y="541" font-size="12" fill="#444">code, dvc.lock, params, tests</text>
+<rect x="400" y="590" width="280" height="126" rx="9" fill="#ffffff" stroke="#1f1f1f" stroke-width="2"/>
+<text x="412" y="612" font-size="13.5" font-weight="700" fill="#1f1f1f">Actions: ci.yml (every push)</text>
+<text x="412" y="631" font-size="12" fill="#444">ruff lint -&gt; pytest</text>
+<text x="412" y="647" font-size="12" fill="#444">dvc pull models (DagsHub)</text>
+<text x="412" y="663" font-size="12" fill="#444">docker build -&gt; smoke test</text>
+<text x="412" y="679" font-size="12" fill="#444">push image -&gt; GHCR</text>
+<text x="412" y="695" font-size="12" fill="#444">main: deploy -&gt; Hugging Face Space</text>
+<rect x="400" y="742" width="280" height="100" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="412" y="764" font-size="13.5" font-weight="700" fill="#1f1f1f">Actions: retrain.yml</text>
+<text x="412" y="783" font-size="12" fill="#444">trigger: drift | weekly | manual</text>
+<text x="412" y="799" font-size="12" fill="#444">dvc repro --force -&gt; MLflow,</text>
+<text x="412" y="815" font-size="12" fill="#444">dvc push, commit dvc.lock,</text>
+<text x="412" y="831" font-size="12" fill="#444">re-dispatch ci.yml (redeploy)</text>
+<rect x="760" y="110" width="280" height="64" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="772" y="132" font-size="13.5" font-weight="700" fill="#1f1f1f">GHCR image</text>
+<text x="772" y="151" font-size="12" fill="#444">ghcr.io/ahsan24naeem/dgahunter</text>
+<rect x="760" y="206" width="280" height="150" rx="9" fill="#ffffff" stroke="#993c1d" stroke-width="2"/>
+<text x="772" y="228" font-size="13.5" font-weight="700" fill="#1f1f1f">Hugging Face Space (cloud)</text>
+<text x="772" y="247" font-size="12" fill="#444">Docker container, CPU</text>
+<text x="772" y="263" font-size="12" fill="#444">FastAPI: /predict  /health</text>
+<text x="772" y="279" font-size="12" fill="#444">         /metrics  /monitoring/*</text>
+<text x="772" y="295" font-size="12" fill="#444">Gradio UI: /ui</text>
+<text x="772" y="311" font-size="12" fill="#444">models: n-gram LR (decision)</text>
+<text x="772" y="327" font-size="12" fill="#444">          + char-LM (explain, drift)</text>
+<rect x="760" y="390" width="280" height="64" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="772" y="412" font-size="13.5" font-weight="700" fill="#1f1f1f">Users / SOC analysts</text>
+<text x="772" y="431" font-size="12" fill="#444">browser UI, curl, batch scoring</text>
+<rect x="760" y="500" width="280" height="100" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="772" y="522" font-size="13.5" font-weight="700" fill="#1f1f1f">docker compose up (local)</text>
+<text x="772" y="541" font-size="12" fill="#444">api + ui, drift-monitor,</text>
+<text x="772" y="557" font-size="12" fill="#444">prometheus, grafana</text>
+<text x="772" y="573" font-size="12" fill="#444">(one command, same image)</text>
+<rect x="1105" y="110" width="260" height="80" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="1117" y="132" font-size="13.5" font-weight="700" fill="#1f1f1f">Prometheus</text>
+<text x="1117" y="151" font-size="12" fill="#444">scrapes /metrics every 10 s</text>
+<text x="1117" y="167" font-size="12" fill="#444">alert rules: errors, latency, drift</text>
+<rect x="1105" y="232" width="260" height="80" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="1117" y="254" font-size="13.5" font-weight="700" fill="#1f1f1f">Grafana dashboard</text>
+<text x="1117" y="273" font-size="12" fill="#444">latency p50/p95, error rate,</text>
+<text x="1117" y="289" font-size="12" fill="#444">risk mix, P(DGA), perplexity</text>
+<rect x="1105" y="354" width="260" height="80" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="1117" y="376" font-size="13.5" font-weight="700" fill="#1f1f1f">Structured JSON logs</text>
+<text x="1117" y="395" font-size="12" fill="#444">logs/predictions.jsonl</text>
+<text x="1117" y="411" font-size="12" fill="#444">request + prediction events</text>
+<rect x="1105" y="476" width="260" height="96" rx="9" fill="#ffffff" stroke="#4a4a4a" stroke-width="1"/>
+<text x="1117" y="498" font-size="13.5" font-weight="700" fill="#1f1f1f">Evidently drift monitor</text>
+<text x="1117" y="517" font-size="12" fill="#444">recent traffic vs</text>
+<text x="1117" y="533" font-size="12" fill="#444">monitoring/reference_features.csv</text>
+<text x="1117" y="549" font-size="12" fill="#444">(8 features, every 5 min)</text>
+<rect x="1105" y="614" width="260" height="80" rx="9" fill="#ffffff" stroke="#854f0b" stroke-width="2"/>
+<text x="1117" y="636" font-size="13.5" font-weight="700" fill="#1f1f1f">Retraining trigger</text>
+<text x="1117" y="655" font-size="12" fill="#444">drift share &gt;= 0.5 -&gt;</text>
+<text x="1117" y="671" font-size="12" fill="#444">GitHub repository_dispatch</text>
+<path d="M185 188 V228" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M330 244 H362 V150 H398" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M330 280 H398" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M540 302 V332" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M330 552 Q365 540 398 535" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="334" y="570" font-size="11.5" font-style="italic" fill="#333">git push</text>
+<path d="M540 564 V588" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M680 150 H712 V630 H682" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M680 610 H728 V142 H758" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M680 690 H735 V300 H758" fill="none" stroke="#993c1d" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M900 390 V358" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1040 236 H1070 V150 H1103" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="1046" y="198" font-size="11.5" font-style="italic" fill="#333">scrape</text>
+<path d="M1235 190 V230" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1040 300 H1080 V394 H1103" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="1046" y="350" font-size="11.5" font-style="italic" fill="#333">logs</text>
+<path d="M1235 434 V474" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1235 572 V612" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1235 694 V792 H682" fill="none" stroke="#854f0b" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="880" y="786" font-size="11.5" font-style="italic" fill="#333">repository_dispatch (retrain)</text>
+<path d="M400 800 H100 V428" fill="none" stroke="#0f6e56" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="108" y="640" font-size="11.5" font-style="italic" fill="#333">dvc repro</text>
+<text x="740" y="694" font-size="11.5" fill="#555">Arrows out of ci.yml: dvc pull from the DVC</text><text x="740" y="710" font-size="11.5" fill="#555">remote, push image to GHCR, deploy (red) to</text><text x="740" y="726" font-size="11.5" fill="#555">the Space. Pipeline: dvc push, MLflow runs.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo5MjMzMDIxMi02Yzg1LTRiMzgtOGU0ZS1iN2UwODdmODUwY2EAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaD76yYAOy+GCkBXZ/ZIZNAkAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpkNDNhZDNhNS1mZDE0LTRhZTUtOTJlYy0zZWFmOWJkOWU3NjRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoaMhqoaOuVKUxcp6KRV67egAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggBaeIRlwZq2O1oakIahqaHVLZuAnGm6lRyqwkxty2smOkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaEURhTwBAcgr8JsTAla8JkwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIN72vlCnFdVK/A4jpWhSy7C97zCh4hGgDXUNOxnJbLX4ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GS72Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjkyMzMwMjEyLTZjODUtNGIzOC04ZTRlLWI3ZTA4N2Y4NTBjYS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmRjMTBkYTkwLThkYTEtNDAzYS1hYmRmLTQ1ZGMxMjkzZjc4NnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAFp4hGXBmrY7WhqQhqGpodUtm4CcabqVHKrCTG3LayY6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggaga5rmGOtGsW9QWktzGPv9KEN2CG3ipFUuialG7zRrCiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggv6tR3aGbdsk80J0ZsHkNB/0c4W6btl0OwjJ0wwKYgER0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQDW5a0/kSAItysegyQdlOyUoVKJxiKV4RXkycw68ePKlIlGCO7X2NS0DiVPfUR/MTt/J6erB/q42IrwMd2mULuc=</c2pa:manifest></metadata></svg>

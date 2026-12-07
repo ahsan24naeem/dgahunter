@@ -1,0 +1,82 @@
+# Full local stack with one command:   docker compose up --build
+#   API + UI     http://localhost:8000      (/docs, /ui, /health, /metrics)
+#   Prometheus   http://localhost:9090      (scrapes the API, evaluates alert rules)
+#   Grafana      http://localhost:3000      (DGAHunter dashboard, anonymous view; admin/admin)
+#   drift-monitor  runs the Evidently drift check every DRIFT_INTERVAL seconds and fires the
+#                  retraining hook (GitHub repository_dispatch if GITHUB_TOKEN is set in .env)
+services:
+  api:
+    build:
+      context: .
+      args:
+        GIT_SHA: ${GIT_SHA:-local}
+    image: dgahunter-api:local
+    container_name: dgahunter-api
+    ports:
+      - "8000:8000"
+    environment:
+      PRIMARY_MODEL: ${PRIMARY_MODEL:-baseline}
+      LOG_DIR: /app/logs
+    volumes:
+      - api-logs:/app/logs
+    restart: unless-stopped
+
+  drift-monitor:
+    build:
+      context: .
+      args:
+        GIT_SHA: ${GIT_SHA:-local}
+    image: dgahunter-api:local
+    container_name: dgahunter-drift-monitor
+    depends_on:
+      api:
+        condition: service_healthy
+    command: >
+      sh -c "while true; do sleep $${DRIFT_INTERVAL:-300};
+      python -m src.monitoring.drift --current /app/logs/predictions.jsonl --out /app/logs/drift --trigger || true;
+      done"
+    environment:
+      DRIFT_INTERVAL: ${DRIFT_INTERVAL:-300}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_REPOSITORY: ${GITHUB_REPOSITORY:-}
+    volumes:
+      - api-logs:/app/logs
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: dgahunter-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: dgahunter-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/dgahunter.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  api-logs:
+  grafana-data:

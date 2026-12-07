@@ -1,6 +1,6 @@
 # DGAHunter — GenAI detection of algorithmically generated (DGA) malware domains
 
-**Course:** MLOps — Phase 1 (reproducible core ML pipeline)
+**Course:** MLOps — Phase 1 (reproducible pipeline) + Phase 2 (production: API, Docker, CI/CD, cloud, monitoring)
 **Team:** Ahsan Naeem (23L-0517) · Aaiza Iqbal (23L-0616) — Section 7A
 
 Malware uses Domain Generation Algorithms (DGAs) to spin up thousands of random-looking
@@ -149,7 +149,87 @@ model.predict(pd.DataFrame({"domain": ["google.com", "xjw9qk2h1vbz3.net"]}))
 
 Raw data and model weights are **never committed to git** — they live in the DVC remote.
 
-## Roadmap (later phases)
+## Phase 2 - Production: API, containers, CI/CD, cloud, monitoring
 
-Docker images (GPU training / slim CPU serving with ONNX Runtime), FastAPI `/score` endpoint,
-AWS (S3, ECR, EC2/ECS), GitHub Actions CI/CD, Evidently drift monitoring and scheduled retraining.
+![Architecture](docs/architecture.png)
+
+**Live service:** https://ahsan24naeem-dgahunter.hf.space (UI at `/ui`, API docs at `/docs`)
+- MLflow / DagsHub: https://dagshub.com/ahsan24naeem/dgahunter.mlflow
+
+### Inference API (FastAPI) and UI (Gradio)
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /predict` | `{"domain": "..."}` or `{"domains": [...], "explain": true}` -> DGA probability, verdict, Low/Medium/High risk, per-model scores, char-LM perplexity, per-character surprise |
+| `GET /health` | status, loaded models, thresholds, git SHA, uptime |
+| `GET /metrics` | Prometheus metrics (requests, latency histogram, errors, risk mix, P(DGA), perplexity, drift) |
+| `GET /monitoring/summary` | live stats over the recent prediction window |
+| `POST /monitoring/drift` | Evidently drift check of recent traffic vs. the training reference |
+| `GET /ui` | Gradio dashboard: score domains, see which characters looked unnatural |
+
+Serving models: the char n-gram classifier makes the decision (best Phase-1 test ROC-AUC 0.976, 4 MB,
+<1 ms/domain); the generative char-LM is scored on every request for per-character explanations and as the
+input-drift signal. The registered CANINE-LoRA model (MLflow Registry, Staging) needs ~530 MB of base weights
+and ~45 ms/domain, so it stays the batch/offline model rather than the free-tier CPU container.
+
+```bash
+curl -X POST http://localhost:8000/predict -H 'content-type: application/json' \
+     -d '{"domains": ["google.com", "xjw9qk2h1vbz3.net"], "explain": false}'
+```
+
+### Run the full stack with one command
+
+Needs Docker Desktop and the serving models (`dvc pull models/baseline models/charlm`, or a Phase-1 `dvc repro`)
+plus the drift reference (`dvc repro build_reference`).
+
+```bash
+docker compose up --build
+```
+
+| Service | URL |
+|---|---|
+| API + UI | http://localhost:8000 (`/ui`, `/docs`) |
+| Prometheus | http://localhost:9090 (alerts: error rate, p95 latency, model not loaded, drift) |
+| Grafana | http://localhost:3000 (dashboard "DGAHunter - service and model health", admin/admin) |
+| drift-monitor | Evidently check every 5 min on the shared prediction log; fires the retraining hook |
+
+Generate traffic and trigger drift:
+
+```bash
+python scripts/simulate_traffic.py --profile normal --n 500 --check-drift   # replays real test domains -> no drift
+python scripts/simulate_traffic.py --profile drift  --n 500 --check-drift   # hex-like new family -> drift
+```
+
+### CI/CD (GitHub Actions)
+
+`.github/workflows/ci.yml` on every push: **ruff lint -> pytest -> `dvc pull` models from DagsHub -> docker build ->
+container smoke test -> push to GHCR (`ghcr.io/ahsan24naeem/dgahunter`) -> deploy to Hugging Face Spaces (main)**.
+Secrets: `DAGSHUB_USERNAME`, `DAGSHUB_TOKEN`, `HF_TOKEN`; variable: `HF_SPACE` (e.g. `ahsan24naeem/dgahunter`).
+
+### Monitoring, drift and retraining
+
+- **Service health:** Prometheus metrics + Grafana dashboard + alert rules; structured JSON logs for every request and prediction (`logs/predictions.jsonl`).
+- **Data/prediction drift:** `src/monitoring/drift.py` compares 8 features of recent traffic (length, digit/vowel ratio, longest consonant run, entropy, dots, char-LM log-perplexity, P(DGA)) with `monitoring/reference_features.csv` (DVC stage `build_reference`, from the test split) using Evidently; saves an HTML report and a JSON summary.
+- **Retraining hook:** when the drifted-feature share reaches `monitoring.drift_share_threshold` (0.5), the monitor sends a GitHub `repository_dispatch` (`retrain`) -> `.github/workflows/retrain.yml` runs `dvc repro --force` (fresh Tranco list, all models, MLflow logging, Staging promotion), `dvc push`, commits the new `dvc.lock` and re-runs CI/CD, which redeploys. The same workflow also runs weekly and on demand.
+
+### Deploy manually (no CI)
+
+```bash
+export HF_TOKEN=hf_xxx   # write token
+python scripts/deploy_hf_space.py --space ahsan24naeem/dgahunter --wait
+```
+
+### Phase 2 files
+
+```
+Dockerfile, .dockerignore, docker-compose.yml, requirements-serve.txt, pyproject.toml (ruff/pytest)
+.github/workflows/ci.yml, retrain.yml
+src/api/          main.py (FastAPI), metrics.py (Prometheus), ui.py (Gradio)
+src/serving/      model_service.py (loads DVC models, normalises domains, scores, explains)
+src/monitoring/   features.py, drift.py (Evidently + retrain trigger), build_reference.py (DVC stage)
+monitoring/       prometheus.yml, alert_rules.yml, grafana/ (provisioned dashboard), reference_features.csv
+scripts/          deploy_hf_space.py, simulate_traffic.py, make_submission_zip.sh
+docs/             architecture.svg / .png
+tests/            test_api.py, test_monitoring.py (+ Phase-1 tests) - 20 tests
+```
+

@@ -1,0 +1,16 @@
+# Runtime dependencies of the API/UI container (torch CPU wheel is installed separately in the Dockerfile).
+# Versions match the Phase-1 training environment so pickled models load identically.
+fastapi==0.162.7
+uvicorn[standard]==0.54.0
+pydantic>=2.7,<3
+prometheus-client==0.26.0
+gradio==5.50.0
+scikit-learn==1.9.1
+numpy==2.0.2
+pandas==2.3.3
+joblib==1.6.0
+tldextract==5.4.0
+PyYAML==6.0.3
+requests==2.34.2
+matplotlib==3.11.2
+evidently==0.6.7

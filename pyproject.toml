@@ -1,0 +1,19 @@
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = [".venv", "notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B017"]
+# Phase-1 training modules are DVC stage dependencies: editing them (even import order) re-runs
+# training, so these purely stylistic rules are waived there instead of reformatting the files.
+"src/{evaluate,data/ingest,models/baseline,models/charlm,models/canine_lora}.py" = ["I001", "UP017", "UP037", "B905"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning", "ignore::FutureWarning"]

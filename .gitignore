@@ -10,6 +10,7 @@
 *.csv
 *.zip
 !tests/fixtures/*.csv
+!monitoring/reference_features.csv
 
 # --- MLflow local fallback store (real tracking lives on DagsHub) ---
 mlruns/
@@ -30,3 +31,12 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+
+# --- Phase 2 runtime outputs ---
+logs/
+reports/drift/
+workflows_to_move/
+.ruff_cache/
+
+# local reference PDFs
+/*.pdf

@@ -127,3 +127,20 @@ stages:
     outs:
       - reports/registry.json:
           cache: false
+
+  build_reference:
+    cmd: python -m src.monitoring.build_reference
+    deps:
+      - src/monitoring/build_reference.py
+      - src/monitoring/features.py
+      - src/serving/model_service.py
+      - data/processed
+      - models/baseline
+      - models/charlm
+    params:
+      - seed
+      - monitoring.primary_model
+      - monitoring.reference_rows
+    outs:
+      - monitoring/reference_features.csv:
+          cache: false
