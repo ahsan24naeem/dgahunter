@@ -3,7 +3,12 @@ import pandas as pd
 import pytest
 
 from src.models.metrics import (
-    best_f1_threshold, binary_metrics, evaluate_scores, plot_confusion, plot_roc, risk_label,
+    best_f1_threshold,
+    binary_metrics,
+    evaluate_scores,
+    plot_confusion,
+    plot_roc,
+    risk_label,
 )
 
 
