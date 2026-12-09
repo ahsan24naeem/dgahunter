@@ -1,13 +1,14 @@
 name: CI/CD
 
 # Every push: lint -> tests -> build the API image (with the DVC-versioned models) -> smoke-test it
-# -> push to GitHub Container Registry. Pushes to main also deploy to the Hugging Face Space.
+# -> push to GitHub Container Registry. main also deploys to AWS: the image is copied to ECR and the
+# EC2 instance pulls and restarts it through AWS Systems Manager (setup: deploy/aws/setup_ec2.sh).
 #
 # Repository secrets (Settings -> Secrets and variables -> Actions):
 #   DAGSHUB_USERNAME, DAGSHUB_TOKEN   pull models from the DagsHub DVC remote
-#   HF_TOKEN                          (write token) deploy to Hugging Face Spaces
-# Repository variable:
-#   HF_SPACE                          e.g. ahsan24naeem/dgahunter
+#   AWS_ROLE_ARN                      IAM role assumed through GitHub OIDC (no long-lived AWS keys)
+# Repository variables:
+#   AWS_REGION, EC2_INSTANCE_ID, APP_URL   (printed by deploy/aws/setup_ec2.sh)
 on:
   push:
     branches: ["**"]
@@ -116,14 +117,14 @@ jobs:
           python -c "import json; p=json.load(open('predict.json'))['predictions']; assert p[1]['dga_probability'] > p[0]['dga_probability'], p"
           docker logs api | tail -5
       - name: Log in to GHCR
-        if: steps.models.outputs.ok == 'true' && github.event_name == 'push'
+        if: steps.models.outputs.ok == 'true' && github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Push image
-        if: steps.models.outputs.ok == 'true' && github.event_name == 'push'
+        if: steps.models.outputs.ok == 'true' && github.event_name != 'pull_request'
         run: |
           IMG=${{ steps.img.outputs.name }}
           docker tag dgahunter-api:ci "$IMG:${GITHUB_SHA::7}"
@@ -131,29 +132,62 @@ jobs:
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then docker tag dgahunter-api:ci "$IMG:latest"; docker push "$IMG:latest"; fi
 
   deploy:
-    name: Deploy to Hugging Face Spaces
+    name: Deploy to AWS EC2
     needs: docker
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      id-token: write          # GitHub OIDC -> AWS role (no long-lived AWS keys)
     env:
-      DAGSHUB_USERNAME: ${{ secrets.DAGSHUB_USERNAME }}
-      DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
-      HF_TOKEN: ${{ secrets.HF_TOKEN }}
-      HF_SPACE: ${{ vars.HF_SPACE }}
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+      APP_URL: ${{ vars.APP_URL }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
       - name: Skip notice
-        if: env.HF_TOKEN == '' || env.HF_SPACE == '' || env.DAGSHUB_TOKEN == ''
-        run: echo "::warning::Set HF_TOKEN + DAGSHUB_* secrets and the HF_SPACE variable to enable deployment."
-      - name: Pull models and deploy
-        if: env.HF_TOKEN != '' && env.HF_SPACE != '' && env.DAGSHUB_TOKEN != ''
+        if: env.AWS_ROLE_ARN == '' || env.EC2_INSTANCE_ID == ''
+        run: echo "::warning::Set the AWS_ROLE_ARN secret and EC2_INSTANCE_ID / APP_URL variables (deploy/aws/setup_ec2.sh) to enable deployment."
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: env.AWS_ROLE_ARN != '' && env.EC2_INSTANCE_ID != ''
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+        if: env.AWS_ROLE_ARN != '' && env.EC2_INSTANCE_ID != ''
+      - name: Copy the tested image from GHCR to ECR
+        if: env.AWS_ROLE_ARN != '' && env.EC2_INSTANCE_ID != ''
+        id: img
         run: |
-          pip install dvc==3.67.1 huggingface_hub==0.36.2
-          dvc remote modify origin --local auth basic
-          dvc remote modify origin --local user "$DAGSHUB_USERNAME"
-          dvc remote modify origin --local password "$DAGSHUB_TOKEN"
-          dvc pull models/baseline models/charlm
-          python scripts/deploy_hf_space.py --space "$HF_SPACE" --git-sha "$GITHUB_SHA" --wait
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          SRC="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA::7}"
+          DST="${{ steps.ecr.outputs.registry }}/dgahunter:${GITHUB_SHA::7}"
+          docker pull "$SRC" && docker tag "$SRC" "$DST" && docker push "$DST"
+          echo "uri=$DST" >> "$GITHUB_OUTPUT"
+      - name: Roll out on EC2 (AWS Systems Manager, no SSH)
+        if: env.AWS_ROLE_ARN != '' && env.EC2_INSTANCE_ID != ''
+        run: |
+          CMD=$(aws ssm send-command --instance-ids "$EC2_INSTANCE_ID" --document-name AWS-RunShellScript \
+                --comment "deploy ${GITHUB_SHA::7}" --timeout-seconds 900 \
+                --parameters "commands=['/opt/dgahunter/deploy.sh ${{ steps.img.outputs.uri }}']" \
+                --query Command.CommandId --output text)
+          for i in $(seq 1 90); do
+            STATUS=$(aws ssm get-command-invocation --command-id "$CMD" --instance-id "$EC2_INSTANCE_ID" \
+                     --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in Pending|InProgress|Delayed) sleep 10 ;; *) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$CMD" --instance-id "$EC2_INSTANCE_ID" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text | tail -20
+          echo "SSM status: $STATUS"; [ "$STATUS" = "Success" ]
+      - name: Check the live endpoint serves this commit
+        if: env.AWS_ROLE_ARN != '' && env.EC2_INSTANCE_ID != '' && env.APP_URL != ''
+        run: |
+          for i in $(seq 1 30); do
+            SHA=$(curl -sf "$APP_URL/health" | python3 -c "import json,sys; print(json.load(sys.stdin)['git_sha'])" || true)
+            [ "$SHA" = "$GITHUB_SHA" ] && break; sleep 10
+          done
+          curl -sf "$APP_URL/health"; echo
+          [ "$SHA" = "$GITHUB_SHA" ]
+          curl -sf -X POST "$APP_URL/predict" -H 'content-type: application/json' -d '{"domains":["google.com","xjw9qk2h1vbz3.net"]}'

@@ -153,7 +153,7 @@ Raw data and model weights are **never committed to git** — they live in the D
 
 ![Architecture](docs/architecture.png)
 
-**Live service:** https://ahsan24naeem-dgahunter.hf.space (UI at `/ui`, API docs at `/docs`)
+**Live service:** https://100-31-52-30.sslip.io (UI at `/ui`, API docs at `/docs`) - AWS EC2 (t3.micro, us-east-1)
 - MLflow / DagsHub: https://dagshub.com/ahsan24naeem/dgahunter.mlflow
 
 ### Inference API (FastAPI) and UI (Gradio)
@@ -203,8 +203,10 @@ python scripts/simulate_traffic.py --profile drift  --n 500 --check-drift   # he
 ### CI/CD (GitHub Actions)
 
 `.github/workflows/ci.yml` on every push: **ruff lint -> pytest -> `dvc pull` models from DagsHub -> docker build ->
-container smoke test -> push to GHCR (`ghcr.io/ahsan24naeem/dgahunter`) -> deploy to Hugging Face Spaces (main)**.
-Secrets: `DAGSHUB_USERNAME`, `DAGSHUB_TOKEN`, `HF_TOKEN`; variable: `HF_SPACE` (e.g. `ahsan24naeem/dgahunter`).
+container smoke test -> push to GHCR (`ghcr.io/ahsan24naeem/dgahunter`) -> deploy to AWS (main)**: the tested image is
+copied to ECR and the EC2 instance pulls and restarts it through AWS Systems Manager (no SSH). GitHub authenticates to AWS
+with OIDC (a role that only this repo's `main` branch can assume), so no AWS keys are stored on GitHub.
+Secrets: `DAGSHUB_USERNAME`, `DAGSHUB_TOKEN`, `AWS_ROLE_ARN`; variables: `AWS_REGION`, `EC2_INSTANCE_ID`, `APP_URL`.
 
 ### Monitoring, drift and retraining
 
@@ -212,12 +214,20 @@ Secrets: `DAGSHUB_USERNAME`, `DAGSHUB_TOKEN`, `HF_TOKEN`; variable: `HF_SPACE` (
 - **Data/prediction drift:** `src/monitoring/drift.py` compares 8 features of recent traffic (length, digit/vowel ratio, longest consonant run, entropy, dots, char-LM log-perplexity, P(DGA)) with `monitoring/reference_features.csv` (DVC stage `build_reference`, from the test split) using Evidently; saves an HTML report and a JSON summary.
 - **Retraining hook:** when the drifted-feature share reaches `monitoring.drift_share_threshold` (0.5), the monitor sends a GitHub `repository_dispatch` (`retrain`) -> `.github/workflows/retrain.yml` runs `dvc repro --force` (fresh Tranco list, all models, MLflow logging, Staging promotion), `dvc push`, commits the new `dvc.lock` and re-runs CI/CD, which redeploys. The same workflow also runs weekly and on demand.
 
-### Deploy manually (no CI)
+### Cloud deployment (AWS EC2)
+
+`deploy/aws/setup_ec2.sh` creates everything once (idempotent): an ECR repository, a t3.micro Amazon Linux 2023
+instance with Docker and 2 GB swap (security group open on 80/443 only), its instance role (ECR pull + SSM), and the
+GitHub OIDC deploy role. On the instance, `deploy/aws/deploy.sh` (installed as `/opt/dgahunter/deploy.sh`) pulls the
+image and runs it behind Caddy, which serves `https://<public-ip>.sslip.io` with a Let's Encrypt certificate.
 
 ```bash
-export HF_TOKEN=hf_xxx   # write token
-python scripts/deploy_hf_space.py --space ahsan24naeem/dgahunter --wait
+AWS_PROFILE=<profile> bash deploy/aws/setup_ec2.sh      # prints the GitHub secret/variables to set
+aws ec2 stop-instances  --instance-ids <id>            # pause between demos (only the disk is billed)
+aws ec2 start-instances --instance-ids <id>            # public IP changes: re-run the CI deploy, update APP_URL
 ```
+
+`scripts/deploy_hf_space.py` deploys the same image to a Hugging Face Docker Space instead (needs HF PRO).
 
 ### Phase 2 files
 
@@ -228,8 +238,9 @@ src/api/          main.py (FastAPI), metrics.py (Prometheus), ui.py (Gradio)
 src/serving/      model_service.py (loads DVC models, normalises domains, scores, explains)
 src/monitoring/   features.py, drift.py (Evidently + retrain trigger), build_reference.py (DVC stage)
 monitoring/       prometheus.yml, alert_rules.yml, grafana/ (provisioned dashboard), reference_features.csv
+deploy/aws/       setup_ec2.sh (ECR, EC2, IAM/OIDC), deploy.sh (runs on the instance via SSM)
 scripts/          deploy_hf_space.py, simulate_traffic.py, make_submission_zip.sh
 docs/             architecture.svg / .png
-tests/            test_api.py, test_monitoring.py (+ Phase-1 tests) - 20 tests
+tests/            test_api.py, test_monitoring.py, test_metrics.py, test_evaluate.py, ... - 51 tests
 ```
 

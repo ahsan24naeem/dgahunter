@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 DGAHunter detects algorithmically generated (DGA) malware domains from raw characters. It is an MLOps course project in two phases:
 - **Phase 1:** a reproducible DVC pipeline that trains and compares models, tracked in MLflow on DagsHub.
-- **Phase 2:** production serving with FastAPI and Gradio, Docker, CI/CD to GHCR and Hugging Face Spaces, Prometheus/Grafana, and Evidently drift monitoring that triggers retraining.
+- **Phase 2:** production serving with FastAPI and Gradio, Docker, CI/CD to GHCR and AWS EC2, Prometheus/Grafana, and Evidently drift monitoring that triggers retraining.
 
 Python 3.11 is the target (3.12 also works; 3.13 does not, because the pinned torch build doesn't support it).
 
@@ -72,8 +72,8 @@ Every pipeline stage is a module run with `python -m src.<path>` from the repo r
 `tests/conftest.py` trains a tiny baseline and a random tiny CharGPT in a temp dir. API and monitoring tests therefore need **no DVC data or real models**; they point `MODEL_DIR`/`LOG_DIR` at temp dirs. `tests/test_models.py` builds a tiny CANINE config, so it needs the training deps installed.
 
 ### CI/CD
-Workflows are in `.github/workflows/`. Secrets: `DAGSHUB_USERNAME`, `DAGSHUB_TOKEN`, `HF_TOKEN`; repo variable `HF_SPACE`.
-- `ci.yml`: ruff → pytest → `dvc pull` models → docker build → smoke test → push to GHCR → deploy to HF Spaces (main only, via `scripts/deploy_hf_space.py`).
+Workflows are in `.github/workflows/`. Secrets: `DAGSHUB_USERNAME`, `DAGSHUB_TOKEN`, `AWS_ROLE_ARN` (GitHub OIDC role); variables: `AWS_REGION`, `EC2_INSTANCE_ID`, `APP_URL`.
+- `ci.yml`: ruff → pytest → `dvc pull` models → docker build → smoke test → push to GHCR → deploy (main only): copy the image to ECR, then run `/opt/dgahunter/deploy.sh` on the EC2 instance through SSM, then check the live `/health` reports the commit. AWS infra is created by `deploy/aws/setup_ec2.sh`. The AWS account is on the Free plan, where App Runner is unavailable.
 - `retrain.yml`: `dvc repro --force` → `dvc push` → commit `dvc.lock`.
 
 ## Data and artifacts
