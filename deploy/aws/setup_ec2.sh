@@ -92,11 +92,17 @@ OIDC_ARN="arn:aws:iam::$ACCOUNT:oidc-provider/token.actions.githubusercontent.co
 aws iam get-open-id-connect-provider --open-id-connect-provider-arn "$OIDC_ARN" >/dev/null 2>&1 \
   || aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com \
        --client-id-list sts.amazonaws.com --thumbprint-list 6938fd4d98bab03faadb97b34396831e3780aea1 >/dev/null
+# GitHub sends either the classic subject (repo:<owner>/<repo>:...) or, for repos using immutable subjects,
+# repo:<owner>@<owner-id>/<repo>@<repo-id>:... -- accept both, for the main branch only.
+IDS=$(curl -sf "https://api.github.com/repos/$REPO_SLUG" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['owner']['id'], d['id'])")
+read -r OWNER_ID REPO_ID <<< "$IDS"
+IMMUTABLE_SLUG="${REPO_SLUG%%/*}@$OWNER_ID/${REPO_SLUG##*/}@$REPO_ID"
 TRUST=$(cat <<EOF
 {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Federated":"$OIDC_ARN"},
  "Action":"sts:AssumeRoleWithWebIdentity","Condition":{
   "StringEquals":{"token.actions.githubusercontent.com:aud":"sts.amazonaws.com",
-                  "token.actions.githubusercontent.com:sub":"repo:$REPO_SLUG:ref:refs/heads/main"}}}]}
+                  "token.actions.githubusercontent.com:sub":["repo:$REPO_SLUG:ref:refs/heads/main",
+                                                             "repo:$IMMUTABLE_SLUG:ref:refs/heads/main"]}}}]}
 EOF
 )
 POLICY=$(cat <<EOF
